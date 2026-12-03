@@ -115,9 +115,9 @@ function generateTerrain(state, rng) {
     for (let tx = 0; tx < MAP_W; tx++) {
       let terrain = 'grass';
       const v = hash2(tx, ty, state.seed);
-      // A pond in the north-west, a rocky ridge in the east.
+      // A pond in the north-west, a sparse rocky ridge in the far east.
       const pond = (tx - 4) * (tx - 4) + (ty - 3) * (ty - 3) < 7;
-      const ridge = tx >= 21 && v < 0.55;
+      const ridge = tx >= 23 && v < 0.30;
       if (pond) terrain = 'water';
       else if (ridge) terrain = 'rock';
       else if (v < 0.16) terrain = 'forest';

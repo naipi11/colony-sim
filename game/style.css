@@ -55,6 +55,17 @@ body { min-height: 100vh; }
   background: rgba(51, 41, 28, 0.93); max-height: 628px; overflow-y: auto;
 }
 #build-panel .hint { font-size: 11px; color: #cbb98f; font-weight: normal; }
+/* Narrow palette for the build shot: two slim columns hugging the edge,
+   no descriptions — the scaffolded Hut and its "Hut · 55%" label do the talking. */
+#build-panel.narrow { width: 196px; }
+#build-panel.narrow h2 { font-size: 13px; }
+#build-panel.narrow .hint { display: block; }
+#build-panel.narrow #build-grid { gap: 4px; }
+#build-panel.narrow .build-card { padding: 5px 6px; }
+#build-panel.narrow .b-desc { display: none; }
+#build-panel.narrow .b-icon { font-size: 15px; }
+#build-panel.narrow .b-name { font-size: 12px; }
+#build-panel.narrow .b-cost { font-size: 10px; }
 #build-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .build-card {
   display: flex; flex-direction: column; align-items: flex-start; gap: 1px;

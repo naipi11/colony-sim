@@ -12,6 +12,7 @@ export function createUI(state) {
   const $ = (id) => document.getElementById(id);
   const ui = {
     buildOpen: true,
+    shot: null, // 'cover' | 'build' | 'winter' | 'harvest' when staged
     refresh,
     toggleBuildMenu,
     flash,
@@ -90,7 +91,17 @@ export function createUI(state) {
       const active = val === 0 ? state.paused : (!state.paused && state.speed === val);
       el.classList.toggle('active', active);
     }
-    // --- build menu state
+    // --- build menu state: one panel per shot, never a second inspector
+    $('build-panel').classList.toggle('hidden', !ui.buildOpen);
+    $('build-panel').classList.toggle('narrow', ui.shot === 'build');
+    // --- side panels: a staged shot owns exactly one UI job. Cover shows
+    // the colony overview; build / harvest / winter show the inspector
+    // alone. The jobs list, objectives and full log stay out of the frame.
+    const shotMode = ui.shot !== null;
+    $('jobs-panel').classList.toggle('hidden', shotMode);
+    $('objectives').classList.toggle('hidden', shotMode);
+    $('log-panel').classList.toggle('hidden', shotMode);
+    $('howto-panel').classList.toggle('hidden', shotMode);
     document.querySelectorAll('.build-card').forEach((card) => {
       const type = card.dataset.type;
       card.classList.toggle('selected', state.buildChoice === type);
@@ -122,6 +133,18 @@ export function createUI(state) {
     const box = $('inspector');
     const s = state.selected;
     if (!s) {
+      // Cover shot: the inspector is the colony overview, not an empty box.
+      if (ui.shot === 'cover') {
+        const built = state.buildings.filter((b) => b.built);
+        const done = OBJECTIVES.filter((o) => o.done(state));
+        const next = OBJECTIVES.find((o) => !o.done(state));
+        box.innerHTML = `<h3>🏕️ Emberfall Colony</h3>
+          <p>A working village: storehouse, kitchen, farm, workshop and homes around a dirt crossroads.</p>
+          <p>👥 <b>${state.colonists.length}</b> colonists · 🏠 <b>${built.length}</b> buildings standing</p>
+          <p>🌾 Grain <b>${state.resources.grain}</b> · 🍲 Meals <b>${state.resources.meals}</b> · 🪵 Wood <b>${state.resources.wood}</b></p>
+          <p class="muted">Objectives ${done.length}/${OBJECTIVES.length} done${next ? ` — next: ${next.text}` : ''}.</p>`;
+        return;
+      }
       box.innerHTML = `<h3>Inspector</h3><p class="muted">Click a colonist, a building or a tile to inspect it.</p>
         <p class="muted">Your settlers chop wood, mine stone, farm grain and cook meals. Keep them fed, housed and warm through Winter.</p>`;
       return;
@@ -148,11 +171,25 @@ export function createUI(state) {
       const b = state.buildings.find((x) => x.id === s.id);
       if (!b) { state.selected = null; refreshInspector(); return; }
       const def = BUILDINGS[b.type];
-      const workers = state.colonists.filter((c) => c.workTarget?.ref === b).map((c) => c.name);
-      box.innerHTML = `<h3>${def.icon} ${def.label}</h3>
+      const workers = state.colonists.filter((c) => c.workTarget?.ref === b);
+      const workerLine = (c) => {
+        if (c.carry) return `${c.name} — carrying ${c.carryN}× ${c.carry} to the Storehouse`;
+        if (c.state === 'work') return `${c.name} — ${JOBS[c.job].verb}`;
+        if (c.state === 'walk') return `${c.name} — on the move`;
+        return `${c.name} — idle`;
+      };
+      const title = b.built ? `${def.icon} ${def.label}` : `${def.icon} ${def.label} · ${Math.round(b.progress * 100)}%`;
+      let extra = '';
+      if (b.type === 'farm' && state.seasonIndex === 3) {
+        extra = `<p><b>❄️ Farm idle · Winter</b> — the ground is frozen solid, so no one works the fields. The colony lives off stockpiled grain until Spring.</p>`;
+      } else if (b.type === 'farm' && ui.shot === 'harvest') {
+        extra = `<p><b>🌾 Harvest:</b> farmers cut wheat → haulers carry grain along the road → the Storehouse.</p>`;
+      }
+      box.innerHTML = `<h3>${title}</h3>
         <p>${def.desc}</p>
         <p>${b.built ? '✅ Standing proud.' : `🚧 Under construction — ${Math.round(b.progress * 100)}% built.`}</p>
-        ${def.workers ? `<p>Workers here: ${workers.join(', ') || 'none yet'}</p>` : ''}
+        ${extra}
+        ${def.workers ? `<p>Workers here:<br>${workers.map(workerLine).join('<br>') || 'none yet'}</p>` : ''}
         ${!b.built ? '<p class="muted">Builders raise it — assign more Builders in the Jobs list by clicking a colonist.</p>' : ''}`;
       return;
     }
