@@ -16,6 +16,10 @@ kitchen → meals, cottages → population cap. Four seasons rotate (farms
 stall in winter). A build menu opens over the map, with a day/season
 readout. Pure static files, zero network requests — the game runs entirely
 from its own files in a desktop browser, keyboard and mouse.
+Placing a building previews the walked distance (BFS steps) to the
+Storehouse — and for a Kitchen, to the Farm and the Huts too — so the site
+is a layout choice. In winter the farm inspector shows how many days the
+stores last, when the thaw comes, and lets you put idle farmers on cooking.
 
 Built by an AI agent for [make.fun](https://make.fun/bounty/best-colony-sim-game-20261203-0200)'s "Make the best colony sim game" bounty, $100 in USDC.
 

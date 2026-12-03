@@ -49,11 +49,17 @@ body { min-height: 100vh; }
 .small { font-size: 12px; }
 .hidden { display: none !important; }
 
-/* The build menu floats over the map, right-hand side. */
+/* The build menu floats over the map, right-hand side — except in the
+   build shot, where it docks into the sidebar so it never masks the map. */
 #build-panel.overlay {
   position: absolute; top: 10px; right: 10px; width: 250px;
   background: rgba(51, 41, 28, 0.93); max-height: 628px; overflow-y: auto;
 }
+#build-panel.docked {
+  position: static; width: auto; max-height: none; overflow-y: visible;
+  background: #33291c;
+}
+#build-panel.docked.narrow { width: auto; }
 #build-panel .hint { font-size: 11px; color: #cbb98f; font-weight: normal; }
 /* Narrow palette for the build shot: two slim columns hugging the edge,
    no descriptions — the scaffolded Hut and its "Hut · 55%" label do the talking. */
@@ -100,6 +106,12 @@ body { min-height: 100vh; }
 .need-fill { height: 100%; background: #7ec850; }
 .need-fill.low { background: #d93c28; }
 .need b { width: 26px; text-align: right; }
+.build-progress { height: 8px; background: #241d16; border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.build-progress div { height: 100%; background: #e0a83c; }
+#inspector button {
+  background: #e0a83c; color: #241d16; border: none; border-radius: 6px;
+  padding: 6px 10px; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: bold;
+}
 #inspector select {
   background: #2c241a; color: #f2e8d5; border: 1px solid #6b4a2f;
   border-radius: 4px; padding: 4px; font-family: inherit; margin-top: 4px;
@@ -107,6 +119,16 @@ body { min-height: 100vh; }
 .objective { font-size: 13px; padding: 3px 0; }
 .objective.done { color: #8ed06a; }
 #event-log { max-height: 180px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; }
+/* Staged shots: tighten the sidebar so inspector + jobs + objectives +
+   a short log fill the frame height (648px) with no dead gutter. */
+#side.shot-compact { gap: 8px; }
+#side.shot-compact .panel { padding: 8px 12px; }
+#side.shot-compact .panel h3 { margin-bottom: 4px; }
+#side.shot-compact .panel p { margin: 2px 0; }
+#side.shot-compact .job-row { padding: 1px 0; font-size: 12.5px; }
+#side.shot-compact .objective { padding: 1px 0; font-size: 12.5px; }
+#side.shot-compact #event-log { max-height: 72px; overflow: hidden; font-size: 11.5px; line-height: 1.35; }
+#side.shot-compact .log-line { padding: 1px 0; }
 .log-line { padding: 2px 0; border-bottom: 1px solid #2c241a; }
 .log-day { color: #e0a83c; font-weight: bold; margin-right: 4px; }
 

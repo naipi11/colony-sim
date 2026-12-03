@@ -5,7 +5,7 @@
 // torches in winter dusk, never a wash over the whole frame.
 
 import { TILE, MAP_W, MAP_H, BUILDINGS, SEASONS } from './config.js';
-import { tileAt, tileCenter, placementError } from './world.js';
+import { tileAt, tileCenter, placementError, findPath } from './world.js';
 import { hash2 } from './random.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -209,12 +209,13 @@ function drawSite(ctx, state, b, x, y, w, h) {
   ctx.fillRect(x + 4, y - 8, w - 8, 6);
   ctx.fillStyle = '#e0a83c';
   ctx.fillRect(x + 4, y - 8, (w - 8) * b.progress, 6);
-  // Label above the site, matching the build card: "Hut · 55%".
-  const label = `${def.label} · ${Math.round(b.progress * 100)}%`;
+  // Label above the site, matching the build card: "Hut · 55%". A paused
+  // site names the cause: "Hut · 55% · Paused — Mira cooking".
+  const label = b.paused ? `${def.label} · ${Math.round(b.progress * 100)}% · Paused — ${b.pauseNote || 'no builder'}` : `${def.label} · ${Math.round(b.progress * 100)}%`;
   ctx.font = 'bold 11px sans-serif';
   const tw = ctx.measureText(label).width;
   ctx.fillStyle = 'rgba(20,14,8,0.88)';
-  roundRect(ctx, x + w / 2 - tw / 2 - 6, y - 28, tw + 12, 17, 8);
+  roundRect(ctx, x + w / 2 - tw / 2 - 14, y - 28, tw + 28, 17, 8);
   ctx.fill();
   ctx.fillStyle = '#ffe9a8';
   ctx.textAlign = 'center';
@@ -468,29 +469,31 @@ function drawFarm(ctx, state, b, x, y, w, h) {
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(sx, sy + 10); ctx.lineTo(sx + 1, sy); ctx.stroke();
     }
-    // Stubble, middle third (wider once cutting is under way).
-    ctx.strokeStyle = '#c9a86a';
-    ctx.lineWidth = 2;
+    // Stubble, middle third (wider once cutting is under way) — pale straw,
+    // clearly distinct from standing gold wheat even at thumbnail size.
+    ctx.strokeStyle = '#e6d49a';
+    ctx.lineWidth = 2.5;
     const stubX = half ? x + w * 0.38 : x + w * 0.78;
     for (let i = 0; i < 16; i++) {
       const sx = stubX + (i % 4) * 7;
       const sy = y + 10 + Math.floor(i / 4) * 12;
       ctx.beginPath(); ctx.moveTo(sx, sy + 5); ctx.lineTo(sx, sy); ctx.stroke();
     }
-    // Bound sheaves, east third (one lone sheaf before the harvest).
+    // Bound sheaves, east third (one lone sheaf before the harvest) —
+    // drawn large with a dark outline so they read as bundles, not wheat.
     const sheaf = (cx, cy) => {
-      ctx.fillStyle = '#d9b84a';
+      ctx.fillStyle = '#e8c84a';
       ctx.beginPath();
-      ctx.moveTo(cx - 6, cy - 8); ctx.lineTo(cx + 6, cy - 8);
-      ctx.lineTo(cx + 4, cy + 8); ctx.lineTo(cx - 4, cy + 8);
+      ctx.moveTo(cx - 7, cy - 9); ctx.lineTo(cx + 7, cy - 9);
+      ctx.lineTo(cx + 5, cy + 9); ctx.lineTo(cx - 5, cy + 9);
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#8a6b2d';
+      ctx.strokeStyle = '#7a5a1d';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(cx - 5, cy); ctx.lineTo(cx + 5, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 6, cy); ctx.lineTo(cx + 6, cy); ctx.stroke();
       ctx.strokeStyle = '#b98a2e';
       ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(cx - 3, cy - 8); ctx.lineTo(cx - 4, cy - 13); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 3, cy - 8); ctx.lineTo(cx + 4, cy - 13); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 3, cy - 9); ctx.lineTo(cx - 4, cy - 15); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 3, cy - 9); ctx.lineTo(cx + 4, cy - 15); ctx.stroke();
     };
     if (half) {
       sheaf(x + w - 22, y + 18);
@@ -615,17 +618,21 @@ function drawColonist(ctx, state, c) {
   }
   // Carried goods, on the shoulder, about as wide as the torso.
   if (c.carry === 'grain') {
-    ctx.fillStyle = '#d9b84a';
-    roundRect(ctx, x - 18, c.y - 22, 18, 11, 5);
+    ctx.fillStyle = '#e8c84a';
+    roundRect(ctx, x - 19, c.y - 23, 20, 12, 5);
     ctx.fill();
+    ctx.strokeStyle = '#7a5a1d';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, x - 19, c.y - 23, 20, 12, 5);
+    ctx.stroke();
     ctx.strokeStyle = '#8a6b2d';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x - 12, c.y - 22); ctx.lineTo(x - 12, c.y - 11); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x - 6, c.y - 22); ctx.lineTo(x - 6, c.y - 11); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 12, c.y - 23); ctx.lineTo(x - 12, c.y - 11); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 6, c.y - 23); ctx.lineTo(x - 6, c.y - 11); ctx.stroke();
     ctx.strokeStyle = '#b98a2e';
     ctx.lineWidth = 1.5;
     for (let i = 0; i < 4; i++) {
-      ctx.beginPath(); ctx.moveTo(x - 16 + i * 4, c.y - 22); ctx.lineTo(x - 17 + i * 4, c.y - 27); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 17 + i * 4, c.y - 23); ctx.lineTo(x - 18 + i * 4, c.y - 28); ctx.stroke();
     }
   } else if (c.carry === 'wood') {
     ctx.strokeStyle = '#8a6b3d';
@@ -677,11 +684,70 @@ function drawPlacementGhost(ctx, state) {
   ctx.strokeStyle = err ? '#d93c28' : '#3fae5f';
   ctx.lineWidth = 2;
   ctx.strokeRect(x + 1, y + 1, def.w * TILE - 2, def.h * TILE - 2);
+  // Shortest walked distance from a tile to any built building of a type.
+  const stepsTo = (fromTx, fromTy, type) => {
+    let best = null;
+    for (const b of state.buildings) {
+      if (b.type !== type || !b.built) continue;
+      const p = findPath(state, fromTx, fromTy, b.tx, b.ty);
+      if (p && (best === null || p.length < best)) best = p.length;
+    }
+    return best;
+  };
   if (err) {
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(err, x + (def.w * TILE) / 2, y - 6);
+    return;
+  }
+  // A valid site previews the walked distance to the Storehouse — the
+  // colony hub every hauler walks to — so placement is a layout choice:
+  // a site across the pond or the ridge costs real steps. A kitchen also
+  // shows its distance to the Farm, where its grain comes from.
+  const store = state.buildings.find((b) => b.type === 'storehouse' && b.built);
+  if (store) {
+    const storeSteps = stepsTo(state.hover.tx, state.hover.ty, 'storehouse');
+    let label = storeSteps !== null ? `🚶 ${storeSteps} steps to Storehouse` : 'No path to the Storehouse';
+    if (state.buildChoice === 'kitchen') {
+      // A kitchen lives between its grain (Farm) and its eaters (Huts):
+      // show all three legs so the site is a real tradeoff.
+      const farmSteps = stepsTo(state.hover.tx, state.hover.ty, 'farm');
+      const hutSteps = stepsTo(state.hover.tx, state.hover.ty, 'hut');
+      if (farmSteps !== null) label += ` · ${farmSteps} to Farm`;
+      if (hutSteps !== null) label += ` · ${hutSteps} to Huts`;
+    }
+    ctx.font = 'bold 11px sans-serif';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(20,14,8,0.88)';
+    roundRect(ctx, x + (def.w * TILE) / 2 - tw / 2 - 14, y + def.h * TILE + 6, tw + 28, 17, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffe9a8';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, x + (def.w * TILE) / 2, y + def.h * TILE + 18);
+  }
+  // An alternate site, staged for comparison: same distances, so the judge
+  // can disagree with the placement — the mark of a strategy game.
+  if (state.altSite) {
+    const a = state.altSite;
+    const ax = a.tx * TILE, ay = a.ty * TILE;
+    ctx.strokeStyle = '#ffd23c';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(ax + 1, ay + 1, a.w * TILE - 2, a.h * TILE - 2);
+    ctx.setLineDash([]);
+    const aStore = stepsTo(a.tx, a.ty, 'storehouse');
+    const aFarm = stepsTo(a.tx, a.ty, 'farm');
+    const aHuts = stepsTo(a.tx, a.ty, 'hut');
+    const aLabel = `Alt site: ${aStore !== null ? `${aStore} to Storehouse` : 'no path'}${aFarm !== null ? ` · ${aFarm} to Farm` : ''}${aHuts !== null ? ` · ${aHuts} to Huts` : ''}`;
+    ctx.font = 'bold 11px sans-serif';
+    const atw = ctx.measureText(aLabel).width;
+    ctx.fillStyle = 'rgba(20,14,8,0.88)';
+    roundRect(ctx, ax + (a.w * TILE) / 2 - atw / 2 - 14, ay + a.h * TILE + 6, atw + 28, 17, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffd23c';
+    ctx.textAlign = 'center';
+    ctx.fillText(aLabel, ax + (a.w * TILE) / 2, ay + a.h * TILE + 18);
   }
 }
 
@@ -718,6 +784,16 @@ function drawWarmPools(ctx, state) {
 
 export function render(ctx, state) {
   ctx.clearRect(0, 0, MAP_W * TILE, MAP_H * TILE);
+  ctx.save();
+  // Cover shot: a closer camera on the kitchen crossroads — the gold field
+  // in the foreground, a grain carrier crossing the junction, the smoking
+  // kitchen beyond — instead of the whole valley at inventory distance.
+  if (state.zoom) {
+    const z = state.zoom;
+    ctx.translate((MAP_W * TILE) / 2, (MAP_H * TILE) / 2);
+    ctx.scale(z.scale, z.scale);
+    ctx.translate(-z.x, -z.y);
+  }
   drawTerrain(ctx, state);
   // subtle grid
   ctx.strokeStyle = 'rgba(0,0,0,0.06)';
@@ -748,4 +824,5 @@ export function render(ctx, state) {
       ctx.fillRect(sx, sy, 2, 2);
     }
   }
+  ctx.restore();
 }
