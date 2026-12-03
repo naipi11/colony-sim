@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Colony — a tiny colony sim</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">🏕️ <b>Emberfall Colony</b> <span class="tagline">a tiny colony sim</span></div>
+  <div id="date-readout" class="date">Day 1 · Spring</div>
+  <span id="season-badge" class="season spring">Spring</span>
+  <div id="resources" class="resources"></div>
+  <div class="speed">
+    <button id="btn-pause" title="Pause (Space)">⏸</button>
+    <button id="btn-speed1" class="active" title="Normal speed (1)">1×</button>
+    <button id="btn-speed2" title="Fast (2)">2×</button>
+    <button id="btn-speed3" title="Fastest (3)">3×</button>
+  </div>
+  <button id="btn-build" title="Build menu (B)">🔨 Build</button>
+  <button id="btn-restart" title="Restart the colony">↺</button>
+</header>
+
+<main id="layout">
+  <section id="stage">
+    <canvas id="game-canvas" width="936" height="648"></canvas>
+
+    <div id="build-panel" class="panel overlay">
+      <h2>🔨 Build <span id="build-hint" class="hint"></span></h2>
+      <div id="build-grid"></div>
+    </div>
+
+    <div id="flash" class="hidden"></div>
+
+    <div id="banner" class="hidden">
+      <h2 id="banner-title"></h2>
+      <p id="banner-text"></p>
+      <button onclick="location.reload()">Found a new colony</button>
+    </div>
+    <div id="selftest" class="hidden"></div>
+  </section>
+
+  <aside id="side">
+    <div id="inspector" class="panel"></div>
+    <div id="jobs-panel" class="panel">
+      <h3>Jobs <span class="muted">— click a colonist to reassign</span></h3>
+      <div id="jobs-list"></div>
+    </div>
+    <div id="objectives" class="panel"></div>
+    <div class="panel">
+      <h3>Colony log</h3>
+      <div id="event-log"></div>
+    </div>
+    <div class="panel muted small">
+      <b>How to play:</b> gather wood, stone and grain; feed everyone every
+      day; build huts so travellers move in. Farms sleep in Winter — stockpile.
+      Click a colonist to change their job. Space pauses, 1/2/3 set speed, B opens Build.
+    </div>
+  </aside>
+</main>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
